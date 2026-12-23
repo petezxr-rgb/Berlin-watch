@@ -1,0 +1,30 @@
+name: Berlin watch
+
+on:
+  schedule:
+    # UTC; covers UK winter and summer time. The script filters to UK hours.
+    - cron: "2-57/5 6-16 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send a test notification only"
+        type: boolean
+        default: false
+
+concurrency:
+  group: berlin-watch
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - run: python berlin_watch.py ${{ inputs.test && '--test' || '--cloud' }}
